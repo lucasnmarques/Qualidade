@@ -3227,379 +3227,345 @@ ${contentHTML}
 }
 </script>
 
-<!-- ===================== NUVEM (Firebase Firestore) ===================== -->
-<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+<!-- ===================== PUBLICAÇÃO VIA GITHUB (dados.json) ===================== -->
 <style>
-  .sync-badge { display:flex; align-items:center; gap:8px; background:rgba(255,255,255,0.12); border:1px solid rgba(255,255,255,0.35);
-    color:#fff; border-radius:6px; padding:6px 10px; font-size:11px; line-height:1.3; cursor:default; max-width:230px; }
-  .sync-dot { width:9px; height:9px; border-radius:50%; background:#bbb; flex:0 0 9px; }
-  .sync-ok .sync-dot { background:#7ddc6f; }
-  .sync-salvando .sync-dot { background:#f4d03f; animation:pisca 0.8s infinite; }
-  .sync-erro .sync-dot { background:#ff6b5b; }
-  .sync-erro { border-color:#ff6b5b; cursor:pointer; }
-  @keyframes pisca { 50% { opacity:.3; } }
-  .sync-sair { background:none; border:none; color:rgba(255,255,255,.8); font-size:11px; cursor:pointer; text-decoration:underline; padding:0; }
-  #loginOverlay { position:fixed; inset:0; background:linear-gradient(135deg,#024f2b 0%,#1a6b3c 100%); z-index:9999;
-    display:flex; align-items:center; justify-content:center; }
-  #loginOverlay.oculto { display:none; }
-  .login-card { background:#fff; border-radius:12px; padding:30px 32px; width:340px; box-shadow:0 10px 40px rgba(0,0,0,.35); }
-  .login-card h2 { color:#024f2b; font-size:18px; margin-bottom:4px; }
-  .login-card p { color:#666; font-size:12px; margin-bottom:18px; }
-  .login-card label { display:block; font-size:12px; font-weight:600; color:#333; margin:10px 0 4px; }
-  .login-card input { width:100%; padding:10px; border:1.5px solid #e0e6e0; border-radius:6px; font-size:14px; }
-  .login-card input:focus { outline:none; border-color:#739630; }
-  .login-card button { width:100%; margin-top:18px; padding:11px; background:#024f2b; color:#fff; border:none; border-radius:6px;
-    font-size:14px; font-weight:600; cursor:pointer; }
-  .login-card button:disabled { opacity:.6; cursor:wait; }
-  .login-erro { color:#c0392b; font-size:12px; margin-top:10px; min-height:16px; }
+  .pub-badge { display:flex; align-items:center; gap:8px; background:rgba(255,255,255,0.12); border:1px solid rgba(255,255,255,0.35);
+    color:#fff; border-radius:6px; padding:6px 10px; font-size:11px; line-height:1.35; max-width:250px; }
+  .pub-dot { width:9px; height:9px; border-radius:50%; background:#bbb; flex:0 0 9px; }
+  .pub-ok .pub-dot { background:#7ddc6f; }
+  .pub-pend { border-color:#f4d03f; }
+  .pub-pend .pub-dot { background:#f4d03f; animation:pubPisca 1s infinite; }
+  .pub-erro { border-color:#ff6b5b; }
+  .pub-erro .pub-dot { background:#ff6b5b; }
+  @keyframes pubPisca { 50% { opacity:.3; } }
+  .btn-publicar { background:#f4d03f; color:#024f2b; border:none; padding:9px 16px; border-radius:6px; font-size:13px; font-weight:700;
+    cursor:pointer; display:flex; align-items:center; gap:7px; }
+  .btn-publicar:hover { background:#f7dc6f; }
+
+  /* Modo consulta: esconde tudo que altera dados */
+  body.modo-consulta [onclick*="abrirModal"],
+  body.modo-consulta [onclick*="editarRegistro"],
+  body.modo-consulta [onclick*="excluir"],
+  body.modo-consulta [onclick*="baixarUm"],
+  body.modo-consulta [onclick*="desfazerBaixa"],
+  body.modo-consulta [onclick*="fileUpload"],
+  body.modo-consulta [onclick*="limparSelecaoEstoque"],
+  body.modo-consulta [onchange*="toggleSelEstoque"],
+  body.modo-consulta [onchange*="selecionarTodosEstoque"] { display:none !important; }
+  body.modo-consulta #acidLimite { pointer-events:none; background:#f0f0f0; }
+
+  .pub-overlay { position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:9000; display:none; align-items:center; justify-content:center; }
+  .pub-overlay.open { display:flex; }
+  .pub-modal { background:#fff; border-radius:12px; width:560px; max-width:94vw; max-height:92vh; overflow:auto; box-shadow:0 10px 40px rgba(0,0,0,.35); }
+  .pub-modal-head { background:linear-gradient(135deg,#024f2b,#1a6b3c); color:#fff; padding:16px 22px; border-radius:12px 12px 0 0;
+    display:flex; justify-content:space-between; align-items:center; }
+  .pub-modal-head h3 { font-size:16px; }
+  .pub-modal-head button { background:none; border:none; color:#fff; font-size:20px; cursor:pointer; }
+  .pub-modal-body { padding:18px 22px; font-size:13px; color:#1a1a1a; }
+  .pub-resumo { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-bottom:16px; }
+  .pub-resumo div { background:#f5f6f5; border:1px solid #e0e6e0; border-radius:8px; padding:8px; text-align:center; }
+  .pub-resumo b { display:block; font-size:18px; color:#024f2b; }
+  .pub-resumo span { font-size:10px; color:#666; text-transform:uppercase; }
+  .pub-passo { display:flex; gap:12px; align-items:flex-start; padding:10px 0; border-top:1px solid #eee; }
+  .pub-num { flex:0 0 26px; height:26px; border-radius:50%; background:#024f2b; color:#fff; font-weight:700; display:flex; align-items:center; justify-content:center; }
+  .pub-passo.feito .pub-num { background:#739630; }
+  .pub-passo p { margin-top:3px; color:#555; font-size:12px; }
+  .pub-btn { margin-top:8px; background:#024f2b; color:#fff; border:none; padding:8px 14px; border-radius:6px; font-size:12px; font-weight:600; cursor:pointer; }
+  .pub-btn.sec { background:#fff; color:#024f2b; border:1.5px solid #024f2b; }
+  .pub-btn:disabled { opacity:.5; cursor:not-allowed; }
+  .pub-msg { margin-top:6px; font-size:12px; font-weight:600; }
+  .pub-msg.ok { color:#1e7e34; } .pub-msg.erro { color:#c0392b; } .pub-msg.info { color:#2471a3; }
+  .pub-rodape { border-top:1px solid #eee; padding-top:12px; margin-top:6px; font-size:11px; color:#777; }
+  .pub-rodape a { color:#2471a3; cursor:pointer; }
+  code.pub { background:#f0f0f0; padding:1px 5px; border-radius:4px; font-size:12px; }
 </style>
 
-<div id="loginOverlay">
-  <div class="login-card">
-    <h2>ANÁLISES FFO</h2>
-    <p>Raguife · Graxaria · Controle de Qualidade</p>
-    <form onsubmit="event.preventDefault(); nuvemLogin();">
-      <label for="loginEmail">E-mail</label>
-      <input type="email" id="loginEmail" autocomplete="username" required>
-      <label for="loginSenha">Senha</label>
-      <input type="password" id="loginSenha" autocomplete="current-password" required>
-      <button type="submit" id="loginBtn">Entrar</button>
-      <div class="login-erro" id="loginErro"></div>
-    </form>
+<div class="pub-overlay" id="pubOverlay">
+  <div class="pub-modal">
+    <div class="pub-modal-head">
+      <h3>📤 Publicar dados no GitHub</h3>
+      <button onclick="pubFecharModal()">×</button>
+    </div>
+    <div class="pub-modal-body">
+      <div class="pub-resumo" id="pubResumo"></div>
+
+      <div class="pub-passo" id="pubPasso1">
+        <div class="pub-num">1</div>
+        <div style="flex:1;">
+          <b>Gerar o arquivo <code class="pub">dados.json</code></b>
+          <p>Salva na pasta Downloads com todos os dados atuais deste computador.</p>
+          <button class="pub-btn" onclick="pubGerarArquivo()">⬇️ Gerar dados.json</button>
+          <div class="pub-msg" id="pubMsg1"></div>
+        </div>
+      </div>
+
+      <div class="pub-passo" id="pubPasso2">
+        <div class="pub-num">2</div>
+        <div style="flex:1;">
+          <b>Subir no GitHub</b>
+          <p>Abre a página de upload do repositório. Arraste o <code class="pub">dados.json</code> da pasta Downloads e clique em <b>Commit changes</b>. O arquivo antigo é substituído.</p>
+          <button class="pub-btn" id="pubBtnGithub" onclick="pubAbrirGithub()">🌐 Abrir GitHub (upload)</button>
+        </div>
+      </div>
+
+      <div class="pub-passo" id="pubPasso3">
+        <div class="pub-num">3</div>
+        <div style="flex:1;">
+          <b>Conferir se atualizou</b>
+          <p>Aguarde 1–2 minutos após o commit e clique para confirmar que o link já mostra os dados novos.</p>
+          <button class="pub-btn sec" onclick="pubVerificarOnline(true)">🔎 Verificar publicação</button>
+          <div class="pub-msg" id="pubMsg3"></div>
+        </div>
+      </div>
+
+      <div class="pub-rodape">
+        Link de consulta: <a onclick="window.open(PUB_LINK_CONSULTA,'_blank')" id="pubLinkTxt"></a><br>
+        Trocou de computador ou limpou o navegador? <a onclick="document.getElementById('pubImportar').click()">Restaurar dados a partir de um dados.json</a>
+        <input type="file" id="pubImportar" accept=".json,application/json" style="display:none" onchange="pubImportarArquivo(event)">
+      </div>
+    </div>
   </div>
 </div>
 
 <script>
 // =====================================================================
-//  1) COLE AQUI O firebaseConfig DO SEU PROJETO
-//     (Firebase > ⚙️ Configurações do projeto > Seus apps > Config)
+//  CONFIGURAÇÃO DA PUBLICAÇÃO
 // =====================================================================
-const FIREBASE_CONFIG = {
-  apiKey: "COLE_AQUI",
-  authDomain: "COLE_AQUI.firebaseapp.com",
-  projectId: "COLE_AQUI",
-  storageBucket: "COLE_AQUI.appspot.com",
-  messagingSenderId: "COLE_AQUI",
-  appId: "COLE_AQUI"
-};
+const PUB_GITHUB_USUARIO = 'lucasnmarques';
+const PUB_GITHUB_REPO    = 'Qualidade';
+const PUB_GITHUB_BRANCH  = 'main';
+const PUB_ARQUIVO        = 'dados.json';                // nome do arquivo de dados no repositório
+const PUB_LINK_CONSULTA  = `https://${PUB_GITHUB_USUARIO}.github.io/${PUB_GITHUB_REPO}/analises-ffo.html`;
+const PUB_URL_DADOS      = `https://${PUB_GITHUB_USUARIO}.github.io/${PUB_GITHUB_REPO}/${PUB_ARQUIVO}`;
+const PUB_URL_UPLOAD     = `https://github.com/${PUB_GITHUB_USUARIO}/${PUB_GITHUB_REPO}/upload/${PUB_GITHUB_BRANCH}`;
+const PUB_ATUALIZA_MIN   = 5;                            // consulta: verifica dados novos a cada X minutos
+const PUB_SISTEMA        = 'analises-ffo';
+const PUB_FORMATO        = 1;
 
-// Coleção do Firestore onde o sistema guarda os dados
-const NUVEM_COLECAO = 'ffo_sistema';
-// Tamanho de cada pedaço (caracteres). Firestore aceita até 1 MiB por documento;
-// 300 mil caracteres dá margem mesmo com acentos.
-const NUVEM_TAM_PARTE = 300000;
+const PUB_KEY_PENDENTE = 'ffo_pub_pendente_v1';   // nº de alterações desde a última publicação
+const PUB_KEY_ULTIMA   = 'ffo_pub_ultima_v1';     // data/hora da última publicação gerada
+const PUB_KEY_RESP     = 'ffo_pub_resp_v1';       // nome de quem publica
 
-// Grupos de dados: cada grupo é salvo junto, com controle de versão próprio
-const NUVEM_GRUPOS = {
-  farinha: {
-    nome: 'Análises de farinha',
-    montar: () => ({ dados, semProducao }),
-    aplicar: v => { dados = v.dados || []; semProducao = v.semProducao || []; salvarLocalStorageBase(); },
-    qtd: () => dados.length
-  },
-  oleo: {
-    nome: 'Óleo',
-    montar: () => ({ dadosOleo }),
-    aplicar: v => { dadosOleo = v.dadosOleo || []; salvarLocalStorageOleoBase(); },
-    qtd: () => dadosOleo.length
-  },
-  acidez: {
-    nome: 'Acidez',
-    montar: () => ({ dadosAcidez, limiteAcidez }),
-    aplicar: v => {
-      dadosAcidez = v.dadosAcidez || [];
-      if (typeof v.limiteAcidez === 'number') limiteAcidez = v.limiteAcidez;
-      salvarAcidezBase();
-      try { localStorage.setItem(STORAGE_ACIDEZ_LIMITE_KEY, String(limiteAcidez)); } catch (e) {}
-      const inp = document.getElementById('acidLimite'); if (inp) inp.value = limiteAcidez;
-    },
-    qtd: () => dadosAcidez.length
-  },
-  estoque: {
-    nome: 'Estoque de bags',
-    montar: () => ({ dadosEstoque, logEstoque }),
-    aplicar: v => {
-      dadosEstoque = v.dadosEstoque || []; logEstoque = v.logEstoque || [];
-      const ids = new Set(dadosEstoque.map(b => b.id));
-      selEstoque = new Set([...selEstoque].filter(id => ids.has(id)));
-      salvarEstoqueBase();
-    },
-    qtd: () => dadosEstoque.length
-  }
-};
+// Editor = arquivo aberto no próprio computador (file://) ou link com ?editor
+// Consulta = link do GitHub Pages (somente leitura)
+const PUB_MODO_EDITOR = location.protocol === 'file:' || new URLSearchParams(location.search).has('editor');
+let pubPublicadoEm = null;   // data da publicação que está carregada (modo consulta)
 
-const nuvem = {
-  ativa: false,            // config preenchido e Firebase carregado
-  db: null, auth: null, usuario: null,
-  versao: {},              // versão que este navegador conhece de cada grupo
-  pronto: {},              // grupo já sincronizado pelo menos uma vez
-  fila: {},                // promessa de gravação em andamento por grupo
-  emVoo: {},               // grupo com transação de gravação rodando agora
-  pendente: new Set(),     // grupos com alteração que não chegou na nuvem
-  salvando: 0,
-  ultimaSync: null,
-  unsubs: [],
-  migracaoPerguntada: false
-};
+function pubLer(k, pad) { try { const v = localStorage.getItem(k); return v == null ? pad : v; } catch (e) { return pad; } }
+function pubGravar(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+function pubFmt(iso) { if (!iso) return '—'; const d = new Date(iso); return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) + ' ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); }
 
-// ---------- Guarda as funções originais (cache local) e redireciona para a nuvem ----------
-const salvarLocalStorageBase = salvarLocalStorage;
-const salvarLocalStorageOleoBase = salvarLocalStorageOleo;
-const salvarAcidezBase = salvarAcidez;
-const salvarEstoqueBase = salvarEstoque;
-
-salvarLocalStorage = function () { salvarLocalStorageBase(); nuvemSalvar('farinha'); };
-salvarLocalStorageOleo = function () { salvarLocalStorageOleoBase(); nuvemSalvar('oleo'); };
-salvarAcidez = function () { salvarAcidezBase(); nuvemSalvar('acidez'); };
-salvarEstoque = function () { salvarEstoqueBase(); nuvemSalvar('estoque'); };
-
-const alterarLimiteAcidezBase = alterarLimiteAcidez;
-alterarLimiteAcidez = function () {
-  const antes = limiteAcidez;
-  alterarLimiteAcidezBase();
-  if (limiteAcidez !== antes) nuvemSalvar('acidez');
-};
-
-// Importar planilha substitui TODAS as análises para todos os usuários: pede confirmação
-const handleFileUploadBase = handleFileUpload;
-handleFileUpload = function (event) {
-  if (nuvem.ativa && !confirm('⚠️ Atualizar pela planilha SUBSTITUI todas as análises de farinha na nuvem, para TODOS os usuários.\n\nRegistros lançados no sistema que não estejam na planilha serão perdidos.\n\nDeseja continuar?')) {
-    event.target.value = '';
-    return;
-  }
-  handleFileUploadBase(event);
-};
-
-// ---------- Badge de status no cabeçalho ----------
-function nuvemCriarBadge() {
-  const dir = document.querySelector('.header-right');
-  if (!dir || document.getElementById('syncBadge')) return;
-  const b = document.createElement('div');
-  b.id = 'syncBadge'; b.className = 'sync-badge';
-  b.innerHTML = '<span class="sync-dot"></span><div><div id="syncTxt">Conectando…</div><div id="syncUser"></div></div>';
-  b.onclick = () => { if (nuvem.pendente.size) nuvemReenviarPendentes(); };
-  dir.insertBefore(b, dir.firstChild);
+// ---------- Monta / valida o pacote de dados ----------
+function pubMontarPacote(resp) {
+  return {
+    sistema: PUB_SISTEMA,
+    formato: PUB_FORMATO,
+    publicadoEm: new Date().toISOString(),
+    publicadoPor: resp || '',
+    contagem: { analises: dados.length, semProducao: semProducao.length, oleo: dadosOleo.length, acidez: dadosAcidez.length, bags: dadosEstoque.length, log: logEstoque.length },
+    dados: { dados, semProducao, dadosOleo, dadosAcidez, limiteAcidez, dadosEstoque, logEstoque }
+  };
 }
-function nuvemStatus() {
-  const b = document.getElementById('syncBadge'); if (!b) return;
-  const txt = document.getElementById('syncTxt');
-  b.classList.remove('sync-ok', 'sync-salvando', 'sync-erro');
-  if (!nuvem.ativa) { txt.textContent = 'Modo local (sem nuvem)'; b.classList.add('sync-erro'); b.title = 'Firebase não configurado: os dados ficam só neste navegador.'; return; }
-  if (nuvem.salvando > 0) { b.classList.add('sync-salvando'); txt.textContent = 'Salvando na nuvem…'; b.title = ''; return; }
-  if (nuvem.pendente.size) {
-    b.classList.add('sync-erro');
-    txt.textContent = '⚠ Não sincronizado — clique p/ reenviar';
-    b.title = 'Alterações salvas só neste computador: ' + [...nuvem.pendente].map(g => NUVEM_GRUPOS[g].nome).join(', ');
-    return;
-  }
-  b.classList.add('sync-ok');
-  txt.textContent = nuvem.ultimaSync ? 'Sincronizado ' + nuvem.ultimaSync.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : 'Sincronizado';
-  b.title = 'Dados compartilhados em tempo real';
+function pubValidar(p) {
+  if (!p || p.sistema !== PUB_SISTEMA) return 'O arquivo não é do sistema Análises FFO.';
+  if (!p.dados) return 'Arquivo sem dados.';
+  const d = p.dados;
+  for (const k of ['dados', 'semProducao', 'dadosOleo', 'dadosAcidez', 'dadosEstoque', 'logEstoque'])
+    if (!Array.isArray(d[k])) return `Arquivo incompleto (falta "${k}").`;
+  if (!d.dados.length) return 'Arquivo sem nenhuma análise de farinha.';
+  return null;
 }
-function nuvemMostrarUsuario() {
-  const el = document.getElementById('syncUser'); if (!el) return;
-  el.innerHTML = nuvem.usuario ? escHtml(nuvem.usuario.email) + ' · <button class="sync-sair" onclick="event.stopPropagation(); nuvemLogout()">sair</button>' : '';
+function pubAplicar(p) {
+  const d = p.dados;
+  dados = d.dados; semProducao = d.semProducao; dadosOleo = d.dadosOleo;
+  dadosAcidez = d.dadosAcidez; dadosEstoque = d.dadosEstoque; logEstoque = d.logEstoque;
+  if (typeof d.limiteAcidez === 'number') limiteAcidez = d.limiteAcidez;
+  selEstoque = new Set();
+  const inp = document.getElementById('acidLimite'); if (inp) inp.value = limiteAcidez;
 }
-
-// ---------- Login ----------
-async function nuvemLogin() {
-  const email = document.getElementById('loginEmail').value.trim();
-  const senha = document.getElementById('loginSenha').value;
-  const btn = document.getElementById('loginBtn'), erro = document.getElementById('loginErro');
-  btn.disabled = true; erro.textContent = '';
-  try {
-    await nuvem.auth.signInWithEmailAndPassword(email, senha);
-  } catch (e) {
-    const msgs = {
-      'auth/invalid-credential': 'E-mail ou senha incorretos.',
-      'auth/wrong-password': 'E-mail ou senha incorretos.',
-      'auth/user-not-found': 'Usuário não cadastrado.',
-      'auth/too-many-requests': 'Muitas tentativas. Aguarde alguns minutos.',
-      'auth/network-request-failed': 'Sem conexão com a internet.',
-      'auth/unauthorized-domain': 'Este endereço não está autorizado no Firebase (Authorized domains).'
-    };
-    erro.textContent = msgs[e.code] || ('Erro: ' + e.message);
-  } finally { btn.disabled = false; }
-}
-async function nuvemLogout() {
-  if (nuvem.pendente.size && !confirm('Há alterações que ainda não chegaram na nuvem. Sair mesmo assim?')) return;
-  await nuvem.auth.signOut();
-}
-
-// ---------- Leitura: escuta só os documentos "meta" (4 leituras por abertura) ----------
-function nuvemEscutar() {
-  nuvem.unsubs.forEach(u => u()); nuvem.unsubs = [];
-  const col = nuvem.db.collection(NUVEM_COLECAO);
-  const vazios = [];
-  let recebidos = 0;
-  const total = Object.keys(NUVEM_GRUPOS).length;
-
-  Object.keys(NUVEM_GRUPOS).forEach(grupo => {
-    const unsub = col.doc(grupo).onSnapshot(async snap => {
-      try {
-        if (!snap.exists) {
-          nuvem.versao[grupo] = 0;
-          if (!nuvem.pronto[grupo]) { nuvem.pronto[grupo] = true; vazios.push(grupo); }
-        } else {
-          const meta = snap.data();
-          if (meta.versao !== nuvem.versao[grupo] && !nuvem.emVoo[grupo]) {
-            const perdeuLocal = nuvem.pendente.has(grupo) && nuvem.pronto[grupo];
-            const partes = await Promise.all(
-              Array.from({ length: meta.partes }, (_, i) => col.doc(grupo + '_p' + i).get())
-            );
-            const json = partes.map(p => (p.exists ? p.data().json : '')).join('');
-            NUVEM_GRUPOS[grupo].aplicar(JSON.parse(json));
-            nuvem.versao[grupo] = meta.versao;
-            nuvem.pendente.delete(grupo);
-            nuvemRedesenhar();
-            if (perdeuLocal) alert(`⚠️ ${NUVEM_GRUPOS[grupo].nome}: havia alterações deste computador que não chegaram na nuvem, e outro usuário salvou antes.\n\nOs dados foram atualizados com a versão da nuvem. Confira e refaça o seu último lançamento.`);
-          }
-          nuvem.pronto[grupo] = true;
-          nuvem.ultimaSync = new Date();
-        }
-      } catch (e) {
-        console.error('[nuvem] erro ao ler', grupo, e);
-      }
-      if (++recebidos === total) nuvemTalvezMigrar(vazios);
-      nuvemStatus();
-    }, err => {
-      console.error('[nuvem] escuta', grupo, err);
-      nuvem.pendente.add(grupo);
-      nuvemStatus();
-      if (err.code === 'permission-denied') alert('Sem permissão para ler os dados na nuvem. Verifique as Regras do Firestore.');
-    });
-    nuvem.unsubs.push(unsub);
-  });
-}
-
-// Primeira vez: a nuvem está vazia → envia os dados que estão neste computador
-function nuvemTalvezMigrar(vazios) {
-  if (!vazios.length || nuvem.migracaoPerguntada) return;
-  nuvem.migracaoPerguntada = true;
-  const lista = vazios.map(g => `• ${NUVEM_GRUPOS[g].nome}: ${NUVEM_GRUPOS[g].qtd()} registros`).join('\n');
-  const ok = confirm('A nuvem ainda não tem estes dados:\n\n' + lista +
-    '\n\nEnviar os dados DESTE computador para a nuvem?\n\n' +
-    'Faça isso apenas no computador que tem os dados mais atualizados. ' +
-    'Depois disso, todos os computadores passam a usar os dados da nuvem.');
-  if (ok) vazios.forEach(g => nuvemSalvar(g));
-}
-
-// ---------- Gravação com controle de versão (evita um usuário apagar o lançamento do outro) ----------
-function nuvemSalvar(grupo) {
-  if (!nuvem.ativa || !nuvem.usuario || !nuvem.pronto[grupo]) return;
-  nuvem.pendente.add(grupo);
-  const anterior = nuvem.fila[grupo] || Promise.resolve();
-  nuvem.fila[grupo] = anterior.then(() => nuvemGravar(grupo)).catch(() => {});
-  return nuvem.fila[grupo];
-}
-
-async function nuvemGravar(grupo) {
-  const col = nuvem.db.collection(NUVEM_COLECAO);
-  const json = JSON.stringify(NUVEM_GRUPOS[grupo].montar());
-  const partes = [];
-  for (let i = 0; i < json.length; i += NUVEM_TAM_PARTE) partes.push(json.slice(i, i + NUVEM_TAM_PARTE));
-  if (!partes.length) partes.push('');
-
-  nuvem.salvando++; nuvem.emVoo[grupo] = true; nuvemStatus();
-  try {
-    const novaVersao = await nuvem.db.runTransaction(async tx => {
-      const metaRef = col.doc(grupo);
-      const snap = await tx.get(metaRef);
-      const vNuvem = snap.exists ? snap.data().versao : 0;
-      const partesAntigas = snap.exists ? snap.data().partes : 0;
-      if (vNuvem !== (nuvem.versao[grupo] || 0)) {
-        const e = new Error('conflito'); e.code = 'conflito'; throw e;
-      }
-      partes.forEach((p, i) => tx.set(col.doc(grupo + '_p' + i), { json: p }));
-      for (let i = partes.length; i < partesAntigas; i++) tx.delete(col.doc(grupo + '_p' + i));
-      tx.set(metaRef, {
-        versao: vNuvem + 1,
-        partes: partes.length,
-        bytes: json.length,
-        registros: NUVEM_GRUPOS[grupo].qtd(),
-        atualizadoEm: firebase.firestore.FieldValue.serverTimestamp(),
-        atualizadoPor: nuvem.usuario.email
-      });
-      return vNuvem + 1;
-    });
-    nuvem.versao[grupo] = novaVersao;
-    nuvem.pendente.delete(grupo);
-    nuvem.ultimaSync = new Date();
-  } catch (e) {
-    if (e.code === 'conflito') {
-      // Outro usuário gravou antes: recarrega a versão da nuvem e avisa (nunca sobrescreve em silêncio)
-      nuvem.pendente.delete(grupo);
-      nuvem.emVoo[grupo] = false;
-      await nuvemRecarregar(grupo);
-      alert(`⚠️ ${NUVEM_GRUPOS[grupo].nome}: outro usuário salvou alterações ao mesmo tempo.\n\nOs dados foram atualizados com a versão da nuvem. Confira e refaça o seu último lançamento.`);
-    } else {
-      console.error('[nuvem] erro ao salvar', grupo, e);
-      if (e.code === 'permission-denied') alert('Sem permissão para gravar na nuvem. Verifique as Regras do Firestore.');
-    }
-  } finally {
-    nuvem.emVoo[grupo] = false;
-    nuvem.salvando--; nuvemStatus();
-  }
-}
-
-async function nuvemRecarregar(grupo) {
-  const col = nuvem.db.collection(NUVEM_COLECAO);
-  const meta = await col.doc(grupo).get();
-  if (!meta.exists) return;
-  const m = meta.data();
-  const partes = await Promise.all(Array.from({ length: m.partes }, (_, i) => col.doc(grupo + '_p' + i).get()));
-  NUVEM_GRUPOS[grupo].aplicar(JSON.parse(partes.map(p => (p.exists ? p.data().json : '')).join('')));
-  nuvem.versao[grupo] = m.versao;
-  nuvemRedesenhar();
-}
-
-function nuvemReenviarPendentes() { [...nuvem.pendente].forEach(g => nuvemSalvar(g)); }
-
-function nuvemRedesenhar() {
+function pubRedesenhar() {
   try { atualizarResumoPeriodo(); } catch (e) {}
   try { popularFiltroEspecie(); } catch (e) {}
   try { atualizar(); } catch (e) { console.error(e); }
 }
 
-// ---------- Inicialização ----------
-(function nuvemIniciar() {
-  nuvemCriarBadge();
-  const configurado = FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.apiKey !== 'COLE_AQUI' && typeof firebase !== 'undefined';
-  if (!configurado) {
-    document.getElementById('loginOverlay').classList.add('oculto');
-    console.warn('[nuvem] Firebase não configurado — sistema rodando só com dados locais.');
-    nuvemStatus();
-    return;
+// ---------- Badge no cabeçalho ----------
+function pubCriarCabecalho() {
+  const dir = document.querySelector('.header-right');
+  const badge = document.createElement('div');
+  badge.id = 'pubBadge'; badge.className = 'pub-badge';
+  badge.innerHTML = '<span class="pub-dot"></span><div id="pubBadgeTxt">…</div>';
+  dir.insertBefore(badge, dir.firstChild);
+  if (PUB_MODO_EDITOR) {
+    const btn = document.createElement('button');
+    btn.className = 'btn-publicar'; btn.innerHTML = '📤 Publicar';
+    btn.title = 'Gerar dados.json e subir no GitHub para atualizar o link de consulta';
+    btn.onclick = pubAbrirModal;
+    dir.appendChild(btn);
   }
-  firebase.initializeApp(FIREBASE_CONFIG);
-  nuvem.auth = firebase.auth();
-  nuvem.db = firebase.firestore();
-  nuvem.ativa = true;
-  nuvemStatus();
+}
+function pubAtualizarBadge(estado, html) {
+  const b = document.getElementById('pubBadge'); if (!b) return;
+  b.classList.remove('pub-ok', 'pub-pend', 'pub-erro');
+  if (estado) b.classList.add(estado);
+  document.getElementById('pubBadgeTxt').innerHTML = html;
+}
+function pubBadgeEditor() {
+  const pend = parseInt(pubLer(PUB_KEY_PENDENTE, '0'), 10) || 0;
+  const ult = pubLer(PUB_KEY_ULTIMA, '');
+  if (pend > 0) pubAtualizarBadge('pub-pend', `<b>${pend} alteraç${pend > 1 ? 'ões' : 'ão'} não publicada${pend > 1 ? 's' : ''}</b><br>Último envio: ${pubFmt(ult)}`);
+  else pubAtualizarBadge('pub-ok', `<b>Modo lançamento</b><br>Publicado: ${pubFmt(ult)}`);
+}
 
-  nuvem.auth.onAuthStateChanged(user => {
-    nuvem.usuario = user;
-    nuvemMostrarUsuario();
-    const overlay = document.getElementById('loginOverlay');
-    if (user) {
-      overlay.classList.add('oculto');
-      // Preenche o "responsável" do estoque com o usuário logado, se estiver vazio
-      try { if (!localStorage.getItem(STORAGE_ESTOQUE_RESP_KEY)) localStorage.setItem(STORAGE_ESTOQUE_RESP_KEY, user.email.split('@')[0]); } catch (e) {}
-      nuvemEscutar();
+// ---------- MODO EDITOR: conta alterações não publicadas ----------
+function pubMarcarAlteracao() {
+  const n = (parseInt(pubLer(PUB_KEY_PENDENTE, '0'), 10) || 0) + 1;
+  pubGravar(PUB_KEY_PENDENTE, String(n));
+  pubBadgeEditor();
+}
+function pubEmbrulhar(nome) {
+  const orig = window[nome];
+  window[nome] = function () { const r = orig.apply(this, arguments); if (pubPronto) pubMarcarAlteracao(); return r; };
+}
+let pubPronto = false;   // ignora gravações feitas na carga inicial
+
+// ---------- Modal de publicação ----------
+function pubAbrirModal() {
+  const c = pubMontarPacote().contagem;
+  document.getElementById('pubResumo').innerHTML =
+    `<div><b>${c.analises}</b><span>Análises</span></div><div><b>${c.oleo}</b><span>Óleo</span></div>` +
+    `<div><b>${c.acidez}</b><span>Acidez</span></div><div><b>${dadosEstoque.filter(b => b.status === 'estoque').length}</b><span>Bags em estoque</span></div>`;
+  ['pubMsg1', 'pubMsg3'].forEach(id => { const e = document.getElementById(id); e.textContent = ''; e.className = 'pub-msg'; });
+  ['pubPasso1', 'pubPasso2', 'pubPasso3'].forEach(id => document.getElementById(id).classList.remove('feito'));
+  document.getElementById('pubLinkTxt').textContent = PUB_LINK_CONSULTA;
+  document.getElementById('pubOverlay').classList.add('open');
+}
+function pubFecharModal() { document.getElementById('pubOverlay').classList.remove('open'); }
+
+function pubGerarArquivo() {
+  let resp = pubLer(PUB_KEY_RESP, '');
+  const r = prompt('Quem está publicando? (fica registrado no arquivo)', resp);
+  if (r === null) return;
+  resp = r.trim(); pubGravar(PUB_KEY_RESP, resp);
+
+  const pacote = pubMontarPacote(resp);
+  const erro = pubValidar(pacote);
+  if (erro) { alert('Não foi possível gerar: ' + erro); return; }
+  const blob = new Blob([JSON.stringify(pacote)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = PUB_ARQUIVO;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+
+  pubGravar(PUB_KEY_ULTIMA, pacote.publicadoEm);
+  pubGravar(PUB_KEY_PENDENTE, '0');
+  pubGravar('ffo_pub_aguardando_v1', pacote.publicadoEm);
+  pubBadgeEditor();
+  document.getElementById('pubPasso1').classList.add('feito');
+  const m = document.getElementById('pubMsg1');
+  m.className = 'pub-msg ok';
+  m.textContent = `✔ dados.json gerado (${(blob.size / 1024).toFixed(0)} KB) — confira se o nome ficou "dados.json" e não "dados (1).json".`;
+}
+function pubAbrirGithub() {
+  window.open(PUB_URL_UPLOAD, '_blank');
+  document.getElementById('pubPasso2').classList.add('feito');
+}
+
+// Busca o dados.json publicado, sem cache
+async function pubBuscarOnline() {
+  const r = await fetch(PUB_URL_DADOS + '?t=' + Date.now(), { cache: 'no-store' });
+  if (!r.ok) throw new Error(r.status === 404 ? 'dados.json ainda não existe no GitHub' : 'HTTP ' + r.status);
+  return r.json();
+}
+async function pubVerificarOnline(manual) {
+  const m = document.getElementById('pubMsg3');
+  m.className = 'pub-msg info'; m.textContent = 'Consultando o link publicado…';
+  try {
+    const p = await pubBuscarOnline();
+    const esperado = pubLer('ffo_pub_aguardando_v1', '');
+    if (esperado && p.publicadoEm === esperado) {
+      m.className = 'pub-msg ok'; m.textContent = `✔ Publicado! O link já mostra os dados de ${pubFmt(p.publicadoEm)}.`;
+      document.getElementById('pubPasso3').classList.add('feito');
+    } else if (esperado && p.publicadoEm < esperado) {
+      m.className = 'pub-msg erro';
+      m.textContent = `Ainda não atualizou: online está a versão de ${pubFmt(p.publicadoEm)}. Confirme o commit no GitHub e aguarde 1–2 min.`;
     } else {
-      nuvem.unsubs.forEach(u => u()); nuvem.unsubs = [];
-      nuvem.pronto = {}; nuvem.versao = {}; nuvem.migracaoPerguntada = false;
-      overlay.classList.remove('oculto');
-      setTimeout(() => document.getElementById('loginEmail').focus(), 50);
+      m.className = 'pub-msg info'; m.textContent = `Versão online: ${pubFmt(p.publicadoEm)} (${p.publicadoPor || 'sem responsável'}).`;
     }
-  });
+  } catch (e) {
+    m.className = 'pub-msg erro'; m.textContent = 'Não foi possível verificar: ' + e.message;
+  }
+}
 
-  window.addEventListener('online', nuvemReenviarPendentes);
-  window.addEventListener('beforeunload', e => {
-    if (nuvem.pendente.size || nuvem.salvando) { e.preventDefault(); e.returnValue = ''; }
-  });
+// Restaurar a partir de um dados.json (computador novo / navegador limpo)
+function pubImportarArquivo(ev) {
+  const f = ev.target.files[0]; if (!f) return;
+  const rd = new FileReader();
+  rd.onload = () => {
+    try {
+      const p = JSON.parse(rd.result);
+      const erro = pubValidar(p); if (erro) { alert(erro); return; }
+      if (!confirm(`Substituir TODOS os dados deste computador pelos do arquivo?\n\nArquivo publicado em ${pubFmt(p.publicadoEm)}\n${p.contagem.analises} análises · ${p.contagem.bags} bags · ${p.contagem.acidez} acidez · ${p.contagem.oleo} óleo`)) return;
+      pubPronto = false;
+      pubAplicar(p);
+      salvarLocalStorage(); salvarLocalStorageOleo(); salvarAcidez(); salvarEstoque();
+      pubGravar(STORAGE_ACIDEZ_LIMITE_KEY, String(limiteAcidez));
+      pubGravar(PUB_KEY_PENDENTE, '0'); pubGravar(PUB_KEY_ULTIMA, p.publicadoEm);
+      pubPronto = true;
+      pubBadgeEditor(); pubRedesenhar(); pubFecharModal();
+      alert('Dados restaurados.');
+    } catch (e) { alert('Arquivo inválido: ' + e.message); }
+    finally { ev.target.value = ''; }
+  };
+  rd.readAsText(f);
+}
+
+// ---------- MODO CONSULTA: carrega o dados.json publicado ----------
+async function pubCarregarConsulta(silencioso) {
+  try {
+    const p = await pubBuscarOnline();
+    const erro = pubValidar(p);
+    if (erro) throw new Error(erro);
+    if (p.publicadoEm !== pubPublicadoEm) {
+      pubAplicar(p);
+      pubPublicadoEm = p.publicadoEm;
+      pubRedesenhar();
+    }
+    const horas = (Date.now() - new Date(p.publicadoEm)) / 3600000;
+    const velho = horas > 36;
+    pubAtualizarBadge(velho ? 'pub-pend' : 'pub-ok',
+      `<b>Somente consulta</b><br>Dados de ${pubFmt(p.publicadoEm)}${velho ? ' ⚠' : ''}`);
+    document.getElementById('pubBadge').title = (p.publicadoPor ? 'Publicado por ' + p.publicadoPor + '. ' : '') +
+      (velho ? 'Atenção: dados com mais de 36 h sem atualização.' : '');
+  } catch (e) {
+    console.error('[publicação]', e);
+    if (!pubPublicadoEm) {
+      pubAtualizarBadge('pub-erro', '<b>Sem dados publicados</b><br>Exibindo base de referência');
+      if (!silencioso) alert('⚠️ Não foi possível carregar os dados publicados (' + e.message + ').\n\nO sistema está exibindo apenas a base de referência embutida, que pode estar desatualizada.');
+    }
+  }
+}
+
+// ---------- Inicialização ----------
+(function pubIniciar() {
+  pubCriarCabecalho();
+  if (PUB_MODO_EDITOR) {
+    ['salvarLocalStorage', 'salvarLocalStorageOleo', 'salvarAcidez', 'salvarEstoque', 'alterarLimiteAcidez'].forEach(pubEmbrulhar);
+    pubPronto = true;
+    pubBadgeEditor();
+    document.getElementById('pubOverlay').addEventListener('click', e => { if (e.target.id === 'pubOverlay') pubFecharModal(); });
+    window.addEventListener('beforeunload', e => {
+      if ((parseInt(pubLer(PUB_KEY_PENDENTE, '0'), 10) || 0) > 0) { e.preventDefault(); e.returnValue = ''; }
+    });
+  } else {
+    document.body.classList.add('modo-consulta');
+    // Bloqueia gravações no navegador de quem só consulta
+    salvarLocalStorage = salvarLocalStorageOleo = salvarAcidez = salvarEstoque = function () {};
+    pubAtualizarBadge('', 'Carregando dados…');
+    pubCarregarConsulta(false);
+    setInterval(() => pubCarregarConsulta(true), PUB_ATUALIZA_MIN * 60000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) pubCarregarConsulta(true); });
+  }
 })();
 </script>
 
