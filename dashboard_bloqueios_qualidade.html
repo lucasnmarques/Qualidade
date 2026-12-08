@@ -1269,6 +1269,339 @@ ${contentHTML}
 }
 </script>
 
+<!-- ===================== PUBLICAÇÃO VIA GITHUB (dados.json) ===================== -->
+<style>
+  .pub-badge { display:flex; align-items:center; gap:8px; background:rgba(255,255,255,0.12); border:1px solid rgba(255,255,255,0.35);
+    color:#fff; border-radius:6px; padding:6px 10px; font-size:11px; line-height:1.35; max-width:250px; }
+  .pub-dot { width:9px; height:9px; border-radius:50%; background:#bbb; flex:0 0 9px; }
+  .pub-ok .pub-dot { background:#7ddc6f; }
+  .pub-pend { border-color:#f4d03f; }
+  .pub-pend .pub-dot { background:#f4d03f; animation:pubPisca 1s infinite; }
+  .pub-erro { border-color:#ff6b5b; }
+  .pub-erro .pub-dot { background:#ff6b5b; }
+  @keyframes pubPisca { 50% { opacity:.3; } }
+  .btn-publicar { background:#f4d03f; color:#024f2b; border:none; padding:9px 16px; border-radius:6px; font-size:13px; font-weight:700;
+    cursor:pointer; display:flex; align-items:center; gap:7px; }
+  .btn-publicar:hover { background:#f7dc6f; }
+
+  /* Modo consulta: esconde tudo que altera dados */
+  body.modo-consulta [onclick*="abrirModal"],
+  body.modo-consulta [onclick*="editarRegistro"],
+  body.modo-consulta [onclick*="excluirRegistro"] { display:none !important; }
+  /* coluna "Ações" da tabela fica vazia na consulta */
+  body.modo-consulta #tab-registros th:last-child,
+  body.modo-consulta #tabelaBody td:last-child:not([colspan]) { display:none; }
+
+  .pub-overlay { position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:9000; display:none; align-items:center; justify-content:center; }
+  .pub-overlay.open { display:flex; }
+  .pub-modal { background:#fff; border-radius:12px; width:560px; max-width:94vw; max-height:92vh; overflow:auto; box-shadow:0 10px 40px rgba(0,0,0,.35); }
+  .pub-modal-head { background:linear-gradient(135deg,#024f2b,#1a6b3c); color:#fff; padding:16px 22px; border-radius:12px 12px 0 0;
+    display:flex; justify-content:space-between; align-items:center; }
+  .pub-modal-head h3 { font-size:16px; }
+  .pub-modal-head button { background:none; border:none; color:#fff; font-size:20px; cursor:pointer; }
+  .pub-modal-body { padding:18px 22px; font-size:13px; color:#1a1a1a; }
+  .pub-resumo { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-bottom:16px; }
+  .pub-resumo div { background:#f5f6f5; border:1px solid #e0e6e0; border-radius:8px; padding:8px; text-align:center; }
+  .pub-resumo b { display:block; font-size:18px; color:#024f2b; }
+  .pub-resumo span { font-size:10px; color:#666; text-transform:uppercase; }
+  .pub-passo { display:flex; gap:12px; align-items:flex-start; padding:10px 0; border-top:1px solid #eee; }
+  .pub-num { flex:0 0 26px; height:26px; border-radius:50%; background:#024f2b; color:#fff; font-weight:700; display:flex; align-items:center; justify-content:center; }
+  .pub-passo.feito .pub-num { background:#739630; }
+  .pub-passo p { margin-top:3px; color:#555; font-size:12px; }
+  .pub-btn { margin-top:8px; background:#024f2b; color:#fff; border:none; padding:8px 14px; border-radius:6px; font-size:12px; font-weight:600; cursor:pointer; }
+  .pub-btn.sec { background:#fff; color:#024f2b; border:1.5px solid #024f2b; }
+  .pub-btn:disabled { opacity:.5; cursor:not-allowed; }
+  .pub-msg { margin-top:6px; font-size:12px; font-weight:600; }
+  .pub-msg.ok { color:#1e7e34; } .pub-msg.erro { color:#c0392b; } .pub-msg.info { color:#2471a3; }
+  .pub-rodape { border-top:1px solid #eee; padding-top:12px; margin-top:6px; font-size:11px; color:#777; }
+  .pub-rodape a { color:#2471a3; cursor:pointer; }
+  code.pub { background:#f0f0f0; padding:1px 5px; border-radius:4px; font-size:12px; }
+</style>
+
+<div class="pub-overlay" id="pubOverlay">
+  <div class="pub-modal">
+    <div class="pub-modal-head">
+      <h3>📤 Publicar dados no GitHub</h3>
+      <button onclick="pubFecharModal()">×</button>
+    </div>
+    <div class="pub-modal-body">
+      <div class="pub-resumo" id="pubResumo"></div>
+
+      <div class="pub-passo" id="pubPasso1">
+        <div class="pub-num">1</div>
+        <div style="flex:1;">
+          <b>Gerar o arquivo <code class="pub">dados-bloqueios.json</code></b>
+          <p>Salva na pasta Downloads com todos os dados atuais deste computador.</p>
+          <button class="pub-btn" onclick="pubGerarArquivo()">⬇️ Gerar dados-bloqueios.json</button>
+          <div class="pub-msg" id="pubMsg1"></div>
+        </div>
+      </div>
+
+      <div class="pub-passo" id="pubPasso2">
+        <div class="pub-num">2</div>
+        <div style="flex:1;">
+          <b>Subir no GitHub</b>
+          <p>Abre a página de upload do repositório. Arraste o <code class="pub">dados-bloqueios.json</code> da pasta Downloads e clique em <b>Commit changes</b>. O arquivo antigo é substituído.</p>
+          <button class="pub-btn" id="pubBtnGithub" onclick="pubAbrirGithub()">🌐 Abrir GitHub (upload)</button>
+        </div>
+      </div>
+
+      <div class="pub-passo" id="pubPasso3">
+        <div class="pub-num">3</div>
+        <div style="flex:1;">
+          <b>Conferir se atualizou</b>
+          <p>Aguarde 1–2 minutos após o commit e clique para confirmar que o link já mostra os dados novos.</p>
+          <button class="pub-btn sec" onclick="pubVerificarOnline(true)">🔎 Verificar publicação</button>
+          <div class="pub-msg" id="pubMsg3"></div>
+        </div>
+      </div>
+
+      <div class="pub-rodape">
+        Link de consulta: <a onclick="window.open(PUB_LINK_CONSULTA,'_blank')" id="pubLinkTxt"></a><br>
+        Trocou de computador ou limpou o navegador? <a onclick="document.getElementById('pubImportar').click()">Restaurar dados a partir de um dados-bloqueios.json</a>
+        <input type="file" id="pubImportar" accept=".json,application/json" style="display:none" onchange="pubImportarArquivo(event)">
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// =====================================================================
+//  CONFIGURAÇÃO DA PUBLICAÇÃO
+// =====================================================================
+const PUB_GITHUB_USUARIO = 'lucasnmarques';
+const PUB_GITHUB_REPO    = 'Qualidade';
+const PUB_GITHUB_BRANCH  = 'main';
+const PUB_ARQUIVO        = 'dados-bloqueios.json';      // nome do arquivo de dados no repositório (diferente do dados.json do FFO!)
+const PUB_LINK_CONSULTA  = `https://${PUB_GITHUB_USUARIO}.github.io/${PUB_GITHUB_REPO}/dashboard_bloqueios_qualidade.html`;
+const PUB_URL_DADOS      = `https://${PUB_GITHUB_USUARIO}.github.io/${PUB_GITHUB_REPO}/${PUB_ARQUIVO}`;
+const PUB_URL_UPLOAD     = `https://github.com/${PUB_GITHUB_USUARIO}/${PUB_GITHUB_REPO}/upload/${PUB_GITHUB_BRANCH}`;
+const PUB_ATUALIZA_MIN   = 5;                            // consulta: verifica dados novos a cada X minutos
+const PUB_SISTEMA        = 'controle-bloqueios';
+const PUB_FORMATO        = 1;
+
+const PUB_KEY_PENDENTE = 'bloq_pub_pendente_v1';   // nº de alterações desde a última publicação
+const PUB_KEY_ULTIMA   = 'bloq_pub_ultima_v1';     // data/hora da última publicação gerada
+const PUB_KEY_RESP     = 'bloq_pub_resp_v1';       // nome de quem publica
+
+// Editor = arquivo aberto no próprio computador (file://) ou link com ?editor
+// Consulta = link do GitHub Pages (somente leitura)
+const PUB_MODO_EDITOR = location.protocol === 'file:' || new URLSearchParams(location.search).has('editor');
+let pubPublicadoEm = null;   // data da publicação que está carregada (modo consulta)
+
+function pubLer(k, pad) { try { const v = localStorage.getItem(k); return v == null ? pad : v; } catch (e) { return pad; } }
+function pubGravar(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+function pubFmt(iso) { if (!iso) return '—'; const d = new Date(iso); return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) + ' ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); }
+
+// ---------- Monta / valida o pacote de dados ----------
+function pubMontarPacote(resp) {
+  return {
+    sistema: PUB_SISTEMA,
+    formato: PUB_FORMATO,
+    publicadoEm: new Date().toISOString(),
+    publicadoPor: resp || '',
+    contagem: { registros: dados.length, abertos: dados.filter(r => r.status !== 'LIBERADO').length },
+    dados: { dados, produtos: getProdutos(), categorias: getCategorias() }
+  };
+}
+function pubValidar(p) {
+  if (!p || p.sistema !== PUB_SISTEMA) return 'O arquivo não é do sistema Controle de Bloqueios.';
+  if (!p.dados || !Array.isArray(p.dados.dados)) return 'Arquivo sem dados.';
+  if (!p.dados.dados.length) return 'Arquivo sem nenhum registro de bloqueio.';
+  return null;
+}
+function pubAplicar(p) {
+  dados = p.dados.dados;
+}
+function pubRedesenhar() {
+  try { atualizar(); } catch (e) { console.error(e); }
+  try {
+    const ativa = document.querySelector('.tab-content.active');
+    if (ativa && ativa.id === 'tab-gerencial') renderGerencial();
+  } catch (e) {}
+}
+
+// ---------- Badge no cabeçalho ----------
+function pubCriarCabecalho() {
+  const dir = document.querySelector('.header-right');
+  const badge = document.createElement('div');
+  badge.id = 'pubBadge'; badge.className = 'pub-badge';
+  badge.innerHTML = '<span class="pub-dot"></span><div id="pubBadgeTxt">…</div>';
+  dir.insertBefore(badge, dir.firstChild);
+  if (PUB_MODO_EDITOR) {
+    const btn = document.createElement('button');
+    btn.className = 'btn-publicar'; btn.innerHTML = '📤 Publicar';
+    btn.title = 'Gerar dados-bloqueios.json e subir no GitHub para atualizar o link de consulta';
+    btn.onclick = pubAbrirModal;
+    dir.appendChild(btn);
+  }
+}
+function pubAtualizarBadge(estado, html) {
+  const b = document.getElementById('pubBadge'); if (!b) return;
+  b.classList.remove('pub-ok', 'pub-pend', 'pub-erro');
+  if (estado) b.classList.add(estado);
+  document.getElementById('pubBadgeTxt').innerHTML = html;
+}
+function pubBadgeEditor() {
+  const pend = parseInt(pubLer(PUB_KEY_PENDENTE, '0'), 10) || 0;
+  const ult = pubLer(PUB_KEY_ULTIMA, '');
+  if (pend > 0) pubAtualizarBadge('pub-pend', `<b>${pend} alteraç${pend > 1 ? 'ões' : 'ão'} não publicada${pend > 1 ? 's' : ''}</b><br>Último envio: ${pubFmt(ult)}`);
+  else pubAtualizarBadge('pub-ok', `<b>Modo lançamento</b><br>Publicado: ${pubFmt(ult)}`);
+}
+
+// ---------- MODO EDITOR: conta alterações não publicadas ----------
+function pubMarcarAlteracao() {
+  const n = (parseInt(pubLer(PUB_KEY_PENDENTE, '0'), 10) || 0) + 1;
+  pubGravar(PUB_KEY_PENDENTE, String(n));
+  pubBadgeEditor();
+}
+function pubEmbrulhar(nome) {
+  const orig = window[nome];
+  window[nome] = function () { const r = orig.apply(this, arguments); if (pubPronto) pubMarcarAlteracao(); return r; };
+}
+let pubPronto = false;   // ignora gravações feitas na carga inicial
+
+// ---------- Modal de publicação ----------
+function pubAbrirModal() {
+  const cnt = s => dados.filter(r => r.status === s).length;
+  document.getElementById('pubResumo').innerHTML =
+    `<div><b>${dados.length}</b><span>Registros</span></div><div><b style="color:#c0392b">${cnt('BLOQUEADO')}</b><span>Bloqueados</span></div>` +
+    `<div><b style="color:#d4820a">${cnt('EM ANDAMENTO')}</b><span>Em andamento</span></div><div><b>${cnt('LIBERADO')}</b><span>Liberados</span></div>`;
+  ['pubMsg1', 'pubMsg3'].forEach(id => { const e = document.getElementById(id); e.textContent = ''; e.className = 'pub-msg'; });
+  ['pubPasso1', 'pubPasso2', 'pubPasso3'].forEach(id => document.getElementById(id).classList.remove('feito'));
+  document.getElementById('pubLinkTxt').textContent = PUB_LINK_CONSULTA;
+  document.getElementById('pubOverlay').classList.add('open');
+}
+function pubFecharModal() { document.getElementById('pubOverlay').classList.remove('open'); }
+
+function pubGerarArquivo() {
+  let resp = pubLer(PUB_KEY_RESP, '');
+  const r = prompt('Quem está publicando? (fica registrado no arquivo)', resp);
+  if (r === null) return;
+  resp = r.trim(); pubGravar(PUB_KEY_RESP, resp);
+
+  const pacote = pubMontarPacote(resp);
+  const erro = pubValidar(pacote);
+  if (erro) { alert('Não foi possível gerar: ' + erro); return; }
+  const blob = new Blob([JSON.stringify(pacote)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = PUB_ARQUIVO;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+
+  pubGravar(PUB_KEY_ULTIMA, pacote.publicadoEm);
+  pubGravar(PUB_KEY_PENDENTE, '0');
+  pubGravar('bloq_pub_aguardando_v1', pacote.publicadoEm);
+  pubBadgeEditor();
+  document.getElementById('pubPasso1').classList.add('feito');
+  const m = document.getElementById('pubMsg1');
+  m.className = 'pub-msg ok';
+  m.textContent = `✔ dados-bloqueios.json gerado (${(blob.size / 1024).toFixed(0)} KB) — confira se o nome ficou "dados-bloqueios.json" e não "dados-bloqueios (1).json".`;
+}
+function pubAbrirGithub() {
+  window.open(PUB_URL_UPLOAD, '_blank');
+  document.getElementById('pubPasso2').classList.add('feito');
+}
+
+// Busca o dados.json publicado, sem cache
+async function pubBuscarOnline() {
+  const r = await fetch(PUB_URL_DADOS + '?t=' + Date.now(), { cache: 'no-store' });
+  if (!r.ok) throw new Error(r.status === 404 ? 'dados-bloqueios.json ainda não existe no GitHub' : 'HTTP ' + r.status);
+  return r.json();
+}
+async function pubVerificarOnline(manual) {
+  const m = document.getElementById('pubMsg3');
+  m.className = 'pub-msg info'; m.textContent = 'Consultando o link publicado…';
+  try {
+    const p = await pubBuscarOnline();
+    const esperado = pubLer('bloq_pub_aguardando_v1', '');
+    if (esperado && p.publicadoEm === esperado) {
+      m.className = 'pub-msg ok'; m.textContent = `✔ Publicado! O link já mostra os dados de ${pubFmt(p.publicadoEm)}.`;
+      document.getElementById('pubPasso3').classList.add('feito');
+    } else if (esperado && p.publicadoEm < esperado) {
+      m.className = 'pub-msg erro';
+      m.textContent = `Ainda não atualizou: online está a versão de ${pubFmt(p.publicadoEm)}. Confirme o commit no GitHub e aguarde 1–2 min.`;
+    } else {
+      m.className = 'pub-msg info'; m.textContent = `Versão online: ${pubFmt(p.publicadoEm)} (${p.publicadoPor || 'sem responsável'}).`;
+    }
+  } catch (e) {
+    m.className = 'pub-msg erro'; m.textContent = 'Não foi possível verificar: ' + e.message;
+  }
+}
+
+// Restaurar a partir de um dados.json (computador novo / navegador limpo)
+function pubImportarArquivo(ev) {
+  const f = ev.target.files[0]; if (!f) return;
+  const rd = new FileReader();
+  rd.onload = () => {
+    try {
+      const p = JSON.parse(rd.result);
+      const erro = pubValidar(p); if (erro) { alert(erro); return; }
+      if (!confirm(`Substituir TODOS os dados deste computador pelos do arquivo?\n\nArquivo publicado em ${pubFmt(p.publicadoEm)}\n${p.dados.dados.length} registros de bloqueio`)) return;
+      pubPronto = false;
+      pubAplicar(p);
+      salvarLocalStorage();
+      if (Array.isArray(p.dados.produtos)) salvarProdutos(p.dados.produtos);
+      if (Array.isArray(p.dados.categorias)) salvarCategorias(p.dados.categorias);
+      pubGravar(PUB_KEY_PENDENTE, '0'); pubGravar(PUB_KEY_ULTIMA, p.publicadoEm);
+      pubPronto = true;
+      pubBadgeEditor(); pubRedesenhar(); pubFecharModal();
+      alert('Dados restaurados.');
+    } catch (e) { alert('Arquivo inválido: ' + e.message); }
+    finally { ev.target.value = ''; }
+  };
+  rd.readAsText(f);
+}
+
+// ---------- MODO CONSULTA: carrega o dados.json publicado ----------
+async function pubCarregarConsulta(silencioso) {
+  try {
+    const p = await pubBuscarOnline();
+    const erro = pubValidar(p);
+    if (erro) throw new Error(erro);
+    if (p.publicadoEm !== pubPublicadoEm) {
+      pubAplicar(p);
+      pubPublicadoEm = p.publicadoEm;
+      pubRedesenhar();
+    }
+    const horas = (Date.now() - new Date(p.publicadoEm)) / 3600000;
+    const velho = horas > 48;
+    pubAtualizarBadge(velho ? 'pub-pend' : 'pub-ok',
+      `<b>Somente consulta</b><br>Dados de ${pubFmt(p.publicadoEm)}${velho ? ' ⚠' : ''}`);
+    document.getElementById('pubBadge').title = (p.publicadoPor ? 'Publicado por ' + p.publicadoPor + '. ' : '') +
+      (velho ? 'Atenção: dados com mais de 48 h sem atualização.' : '');
+  } catch (e) {
+    console.error('[publicação]', e);
+    if (!pubPublicadoEm) {
+      pubAtualizarBadge('pub-erro', '<b>Sem dados publicados</b><br>Exibindo base de referência');
+      if (!silencioso) alert('⚠️ Não foi possível carregar os dados publicados (' + e.message + ').\n\nO sistema está exibindo apenas o histórico embutido no arquivo, que pode estar desatualizada.');
+    }
+  }
+}
+
+// ---------- Inicialização ----------
+(function pubIniciar() {
+  pubCriarCabecalho();
+  if (PUB_MODO_EDITOR) {
+    ['salvarLocalStorage', 'salvarProdutos', 'salvarCategorias'].forEach(pubEmbrulhar);
+    pubPronto = true;
+    pubBadgeEditor();
+    document.getElementById('pubOverlay').addEventListener('click', e => { if (e.target.id === 'pubOverlay') pubFecharModal(); });
+    window.addEventListener('beforeunload', e => {
+      if ((parseInt(pubLer(PUB_KEY_PENDENTE, '0'), 10) || 0) > 0) { e.preventDefault(); e.returnValue = ''; }
+    });
+  } else {
+    document.body.classList.add('modo-consulta');
+    // Bloqueia gravações no navegador de quem só consulta
+    salvarLocalStorage = salvarProdutos = salvarCategorias = function () {};
+    pubAtualizarBadge('', 'Carregando dados…');
+    pubCarregarConsulta(false);
+    setInterval(() => pubCarregarConsulta(true), PUB_ATUALIZA_MIN * 60000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) pubCarregarConsulta(true); });
+  }
+})();
+</script>
+
 <!-- Hidden iframe used for PDF printing -->
 <div id="print-frame-wrapper" style="display:none;">
   <iframe id="print-frame" style="width:100%;height:100%;border:none;"></iframe>
